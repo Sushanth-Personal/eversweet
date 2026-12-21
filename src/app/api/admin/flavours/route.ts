@@ -40,6 +40,12 @@ export async function PATCH(req:NextRequest){
  if(typeof body.id!=="string"||!body.id)return NextResponse.json({error:"Flavour ID is required"},{status:400});
  const values:Record<string,unknown>={};
  if(typeof body.is_available==="boolean")values.is_available=body.is_available;
+ if(typeof body.is_premium==="boolean")values.is_premium=body.is_premium;
+ if(body.price!==undefined){
+  if(typeof body.price!=="number"||!Number.isFinite(body.price)||body.price<0)
+   return NextResponse.json({error:"Enter a valid rate per piece"},{status:400});
+  values.price=Math.round(body.price*100)/100;
+ }
  if(typeof body.name==="string"){const name=body.name.trim();if(!name||name.length>100||/[%_]/.test(name))return NextResponse.json({error:"Enter a name of 1–100 characters without % or _"},{status:400});const {data:duplicate,error}=await supabaseAdmin().from("products").select("id").ilike("name",name).neq("id",body.id).limit(1);if(error)return NextResponse.json({error:"Could not check flavour name"},{status:500});if(duplicate?.length)return NextResponse.json({error:"Another flavour already uses that name"},{status:409});values.name=name;}
  if(body.image_url!==undefined){const url=String(body.image_url||"").trim();if(url){try{if(new URL(url).protocol!=="https:")throw Error()}catch{return NextResponse.json({error:"Use a complete HTTPS image URL"},{status:400})}}values.image_url=url||null;}
  if(!Object.keys(values).length)return NextResponse.json({error:"No changes supplied"},{status:400});

@@ -6,6 +6,7 @@ import { indiaToday, deliveryDateOf } from "@/lib/business-date";
 import { useDraft } from "./useDraft";
 
 type Product = {
+  is_premium?: boolean;
   id: string;
   name: string;
   image_url?: string | null;
@@ -26,12 +27,7 @@ type Form = {
   delivery_date: string;
   delivery_slot: string;
 };
-const TIMES = [
-  "11 AM–1 PM",
-  "1–3 PM",
-  "3–5 PM",
-  "5–7 PM",
-];
+import { useAvailableTimes } from "@/lib/use-available-times";
 const today = indiaToday;
 const initial: Form = {
   location: "kochi",
@@ -54,6 +50,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
       )
       .catch(() => setDates([]));
   }, []);
+  const availableTimes = useAvailableTimes();
   const [form, setForm] = useState(initial),
     [products, setProducts] = useState<Product[]>([]),
     [boxes, setBoxes] = useState<Box[]>([]),
@@ -120,14 +117,14 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
     [products, search, plan],
   );
   const groups = useMemo(() => {
-    const result: Record<string, Product[]> = {};
-    for (const product of [...visible].sort((a, b) =>
-      a.name.localeCompare(b.name),
-    )) {
-      const letter = product.name.trim().charAt(0).toUpperCase();
-      (result[letter] ||= []).push(product);
-    }
-    return Object.entries(result).sort(([a], [b]) => a.localeCompare(b));
+    const sorted = [...visible].sort((a,b) =>
+      a.name.localeCompare(b.name)
+    );
+    const categories: [string, Product[]][] = [
+      ["Premium flavours", sorted.filter(p => p.is_premium)],
+      ["Regular flavours", sorted.filter(p => !p.is_premium)],
+    ];
+    return categories.filter(([, items]) => items.length > 0);
   }, [visible]);
   const [mapPrompt, setMapPrompt] = useState(false);
   const active = plan.find((b) => b.key === activeKey) || plan[0],
@@ -401,9 +398,11 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                     <div className="alphabetical-flavours">
                       {groups.map(([letter, items]) => (
                         <section
-                          className="flavour-letter-group"
+                          className={`flavour-letter-group flavour-category-group ${
+                            letter === "Premium flavours" ? "premium-group" : "regular-group"
+                          }`}
                           key={letter}
-                          aria-label={`Flavours beginning with ${letter}`}
+                          aria-label={letter}
                         >
                           <h3>{letter}</h3>
                           <div className="flavour-grid flavour-quantity-grid">
@@ -606,7 +605,8 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                   onChange={(e) => update("delivery_slot", e.target.value)}
                 >
                   <option value="">Choose a time</option>
-                  {TIMES.map((t) => (
+                  {form.delivery_slot && !availableTimes(form.location).includes(form.delivery_slot) && <option value={form.delivery_slot}>{form.delivery_slot} (existing)</option>}
+                  {availableTimes(form.location).map((t) => (
                     <option key={t}>{t}</option>
                   ))}
                 </select>

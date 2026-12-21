@@ -377,3 +377,35 @@ html:has(.confirm-page),body:has(.confirm-page){position:relative;width:100%;max
 /* City choices wrap without clipping long city names on small screens. */
 .location-toggle:has(>button:nth-child(3):last-child) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .location-toggle button { overflow-wrap:anywhere; }
+
+
+/* Customer flavour categories */
+.alphabetical-flavours .flavour-category-group {
+  margin-bottom: 22px;
+}
+
+.alphabetical-flavours .flavour-category-group > h3 {
+  font-size: 15px;
+  font-weight: 700;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  margin: 12px 0 10px;
+  letter-spacing: .01em;
+}
+
+.alphabetical-flavours .premium-group > h3 {
+  background: #fff0d8;
+  border-color: #e9cf9e;
+  color: #92611f;
+}
+
+.alphabetical-flavours .regular-group > h3 {
+  background: #eaf0e6;
+  border-color: #d3dfcd;
+  color: #304d38;
+}
+
+.alphabetical-flavours .premium-group .text-flavour-card:not(.checked) {
+  border-color: #e5d4b8;
+}

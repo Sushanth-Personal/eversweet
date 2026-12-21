@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { deliveryDateError } from "@/lib/delivery-date";
+import { quotePlan } from "@/lib/server-pricing";
 import {
   customerOrderLock,
   fixedOrderDetailsError,
@@ -192,6 +193,27 @@ export async function PATCH(
     encodeURIComponent(JSON.stringify(plan)),
   );
   notes = replaceNote(notes, "Box quantity", String(plan.length));
+  let automaticPrice: number | null = null;
+
+  if (
+    body.submit === true &&
+    Number(old.total_price || 0) === 0 &&
+    /(?:^|\\|\\s*)Pricing mode: automatic(?:\\s*\\||$)/i.test(old.notes || "")
+  ) {
+    try {
+      automaticPrice = await quotePlan(plan);
+
+      if (automaticPrice !== null) {
+        notes = replaceNote(notes, "Pricing mode", "priced");
+      }
+    } catch {
+      return NextResponse.json(
+        {error:"Could not calculate order price. Please try again."},
+        {status:503}
+      );
+    }
+  }
+
   let query = db
     .from("orders")
     .update({
@@ -210,7 +232,7 @@ export async function PATCH(
       notes,
       box_size_id: plan[0]?.box_size_id || null,
       flavours: totals,
-      total_price: old.total_price,
+      ...(automaticPrice !== null ? {total_price: automaticPrice} : {}),
     })
     .eq("id", params.id)
     .neq("status", "cancelled")
@@ -224,6 +246,12 @@ export async function PATCH(
     old.source === null
       ? query.is("source", null)
       : query.eq("source", old.source);
+  if (automaticPrice !== null) {
+    query = old.total_price === null
+      ? query.is("total_price",null)
+      : query.eq("total_price",old.total_price);
+  }
+
   const { data, error } = await query.single();
   if (error)
     return NextResponse.json(

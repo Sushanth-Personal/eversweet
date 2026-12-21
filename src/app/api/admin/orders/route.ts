@@ -4,6 +4,7 @@ import { boxValues } from "@/lib/admin-boxes";
 import { replaceNote } from "@/lib/order-draft";
 import { supabaseAdmin } from "@/lib/supabase";
 import { instagramUrl } from "@/lib/order-contacts";
+import { quotePlan } from "@/lib/server-pricing";
 
 function payload(body: Record<string, unknown>) {
   const mapUrl = String(body.customer_maps_url || "").trim();
@@ -59,6 +60,23 @@ export async function POST(req: NextRequest) {
   values.status = body.link_draft === true ? "draft" : "confirmed";
   if (body.box_selections)
     Object.assign(values, boxValues(body.box_selections, values.notes));
+  if (values.total_price === 0) {
+    if (body.link_draft === true) {
+      values.notes = replaceNote(
+        values.notes, "Pricing mode", "automatic"
+      );
+    } else if (Array.isArray(body.box_selections)) {
+      try {
+        const quote = await quotePlan(body.box_selections);
+        if (quote !== null) values.total_price = quote;
+      } catch {
+        return NextResponse.json(
+          {error:"Could not calculate order pricing."},
+          {status:503}
+        );
+      }
+    }
+  }
   const linkCreatedAt = new Date();
   const dateError = await deliveryDateError(
     values.source,

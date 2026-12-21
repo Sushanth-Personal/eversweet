@@ -16,8 +16,11 @@ import {
   type Progress,
 } from "@/lib/production";
 import { mapLink, completeness } from "@/lib/order-draft";
+import { initialBoxes } from "@/lib/admin-boxes";
+import { calculatePlanPrice, EMPTY_PRICING, type Pricing } from "@/lib/pricing";
 import type { ContactField } from "@/lib/order-contacts";
 import ContactActions from "./ContactActions";
+import BulkDeliveryCopy from "./BulkDeliveryCopy";
 import { DEFAULT_PICKUP_CODES, PICKUP_CITIES, type PickupCodes } from "@/lib/pickup-codes";
 import FlavourChips from "./FlavourChips";
 import { indiaToday, businessDateLabel, calendarMonth, shiftBusinessMonth, ordersOnDate } from "@/lib/business-date";
@@ -74,6 +77,49 @@ export default function ProductionWorkspace({
     window.addEventListener("focus", load);
     return () => { live = false; window.removeEventListener("pickup-codes-updated", updated); window.removeEventListener("focus", load); };
   }, []);
+  const [pricing, setPricing] = useState<Pricing | null>(null);
+  const [pricingUnavailable, setPricingUnavailable] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    let version = 0;
+
+    const load = async () => {
+      const current = ++version;
+      try {
+        const response = await fetch("/api/admin/pricing", {
+          cache: "no-store"
+        });
+        const data = await response.json();
+        if (!response.ok || !data.pricing) throw Error("Pricing unavailable");
+        if (live && current === version) {
+          setPricing(data.pricing);
+          setPricingUnavailable(false);
+        }
+      } catch {
+        if (live && current === version) {
+          setPricingUnavailable(true);
+        }
+      }
+    };
+
+    const updated = (event: Event) => {
+      version++;
+      setPricing((event as CustomEvent<Pricing>).detail);
+      setPricingUnavailable(false);
+    };
+
+    load();
+    window.addEventListener("pricing-updated", updated);
+    window.addEventListener("focus", load);
+
+    return () => {
+      live = false;
+      window.removeEventListener("pricing-updated", updated);
+      window.removeEventListener("focus", load);
+    };
+  }, []);
+
   const navigationReady = useRef(false);
   useEffect(() => {
     if (!navigationReady.current) {
@@ -361,6 +407,37 @@ export default function ProductionWorkspace({
       </section>
     );
   }
+  const revenueOrders = ordersOnDate(filtered,date)
+    .filter(o=>o.status!=="cancelled");
+  const revenueValues = revenueOrders.map(order => {
+    const saved = Number(order.total_price);
+
+    if (Number.isFinite(saved) && saved > 0) {
+      return { amount: saved, estimated: false };
+    }
+
+    const amount = calculatePlanPrice(
+      pricing ?? EMPTY_PRICING,
+      initialBoxes(order, boxes),
+      boxes,
+      products
+    );
+
+    return { amount, estimated: true };
+  });
+
+  const totalEarnings = revenueValues.reduce(
+    (sum, value) => sum + (value.amount ?? 0), 0
+  );
+
+  const estimatedOrders = revenueValues.filter(
+    value => value.estimated && value.amount !== null
+  ).length;
+
+  const unpricedOrders = revenueValues.filter(
+    value => value.amount === null
+  ).length;
+
   const orderList = scope === "history" ? ordersOnDate(filtered,date).filter(isDispatched) : scope === "active" ? daily : ordersOnDate(filtered,date);
   const active = ordersOnDate(filtered,date).length,
     remaining = model.manifest.reduce((sum, r) => sum + r.remaining, 0);
@@ -579,6 +656,33 @@ export default function ProductionWorkspace({
                   : city === "kozhikode" ? "Kozhikode" : "Trivandrum"}
             </p>
           </section>
+          <section className="production-earnings">
+            <div>
+              <span className="earnings-label">Total earnings</span>
+              <strong>₹{totalEarnings.toLocaleString("en-IN",{
+                maximumFractionDigits:2
+              })}</strong>
+              <small>Order revenue · Selected date</small>
+              {estimatedOrders>0&&<small>
+                Includes {estimatedOrders} automatically priced {estimatedOrders===1?"order":"orders"}
+              </small>}
+              {pricingUnavailable&&<small className="earnings-pending">
+                Pricing settings unavailable · Estimates may differ
+              </small>}
+              {unpricedOrders>0&&<small className="earnings-pending">
+                {unpricedOrders} {unpricedOrders===1?"order":"orders"} without a price
+              </small>}
+            </div>
+            <svg width="30" height="30" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" strokeWidth="1.4"
+              strokeLinecap="round" strokeLinejoin="round"
+              aria-hidden="true">
+              <rect x="3" y="5" width="18" height="15" rx="3"/>
+              <path d="M3 8V6a3 3 0 0 1 3-3h11"/>
+              <path d="M21 11h-5a3 3 0 0 0 0 6h5"/>
+              <path d="M16 14h.01"/>
+            </svg>
+          </section>
           {(tab === "prepare" || tab === "orders") && (
             <>
               <section className="preparation-manifest">
@@ -666,6 +770,7 @@ export default function ProductionWorkspace({
                   <option value="history">Completed history</option>
                 </select>
               </div>
+              <BulkDeliveryCopy orders={orderList} />
               {!orderList.length && (
                 <p className="production-empty">No orders in this view.</p>
               )}

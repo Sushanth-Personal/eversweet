@@ -11,12 +11,7 @@ import { createSaveQueue } from "@/lib/save-queue";
 import type { Product, BoxSize } from "@/lib/types";
 import type { ExtOrder } from "../_lib/constants";
 
-const TIMES = [
-  "11 AM–1 PM",
-  "1–3 PM",
-  "3–5 PM",
-  "5–7 PM",
-];
+import { useAvailableTimes } from "@/lib/use-available-times";
 const mapFromNotes = (notes?: string | null) =>
   notes?.match(/Customer map:\s*(https?:\/\/\S+)/i)?.[1] || "";
 
@@ -80,6 +75,7 @@ export function OrderManagerModal({
   focusField?: ContactField;
   linkOnly?: boolean;
 }) {
+  const availableTimes = useAvailableTimes();
   const [form, setForm] = useState({
     customer_name: order?.customer_name || "",
     phone: order?.phone || "",
@@ -719,7 +715,8 @@ export function OrderManagerModal({
                   onChange={(event) => set("delivery_slot", event.target.value)}
                 >
                   <option value="">Choose time</option>
-                  {TIMES.map((time) => (
+                  {form.delivery_slot && !availableTimes(form.location).includes(form.delivery_slot) && <option value={form.delivery_slot}>{form.delivery_slot} (existing)</option>}
+                  {availableTimes(form.location).map((time) => (
                     <option key={time}>{time}</option>
                   ))}
                 </select>}
