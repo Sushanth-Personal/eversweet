@@ -409,3 +409,594 @@ html:has(.confirm-page),body:has(.confirm-page){position:relative;width:100%;max
 .alphabetical-flavours .premium-group .text-flavour-card:not(.checked) {
   border-color: #e5d4b8;
 }
+
+/* Customer pricing and payment */
+.confirm-page .confirm-steps {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+}
+.customer-running-total {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff5f7;
+  border: 1px solid #e8c6cf;
+  padding: 12px 16px;
+  border-radius: 12px;
+  color: #87374d;
+  margin: 12px 0;
+  box-shadow: 0 4px 16px #6633440c;
+}
+.customer-running-total small,
+.customer-running-total strong,
+.customer-flavour-name small,
+.customer-box-price {
+  display: block;
+}
+.customer-running-total strong {
+  font-size: 1.45rem;
+}
+.customer-flavour-name {
+  min-width: 0;
+  flex: 1;
+}
+.customer-flavour-name small {
+  color: #87646d;
+  font-size: .78rem;
+  margin-top: 5px;
+}
+.customer-active-price {
+  display: block;
+  color: #94601c;
+  font-size: 1.25rem;
+  margin: 4px 0;
+}
+.customer-payment {
+  display: grid;
+  gap: 14px;
+  padding: 20px 0;
+  text-align: center;
+  color: #50313c;
+}
+.customer-payment p {
+  font-size: .85rem;
+  line-height: 1.5;
+}
+.customer-pay-total {
+  font-size: 2.4rem;
+  color: #a23854;
+}
+.customer-qr {
+  background: white;
+  border: 1px solid #ecd8de;
+  border-radius: 16px;
+  padding: 18px;
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.customer-qr img {
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+}
+.customer-payment-number,
+.customer-upi-copy {
+  background: #faf4f6;
+  border: 1px solid #e9d6dc;
+  padding: 14px;
+  border-radius: 12px;
+}
+.customer-payment-number small,
+.customer-upi-copy small,
+.customer-upi-copy strong {
+  display: block;
+}
+.customer-upi-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 8px;
+}
+.customer-upi-copy strong {
+  overflow-wrap: anywhere;
+  font-size: .95rem;
+}
+.customer-upi-copy button {
+  border: 1px solid #d7a5b4;
+  background: white;
+  color: #a23854;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+.customer-upi-apps {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+}
+.customer-upi-apps a {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 16px 6px;
+  background: white;
+  border: 1px solid #e8d9df;
+  border-radius: 12px;
+  text-decoration: none;
+  color: #50313c;
+}
+.customer-upi-apps b {font-size: 1.3rem;}
+.gpay-brand {color:#4285f4;}
+.phonepe-brand {color:#6739b7;}
+.paytm-brand {color:#008dc5;}
+.customer-other-upi {
+  padding: 12px;
+  border: 1px solid #dfc4cd;
+  border-radius: 10px;
+  color: #a23854;
+}
+.customer-payment .customer-whatsapp {
+  display: block;
+  padding: 15px 10px;
+  background: #16864c;
+  color: white;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.customer-payment-received {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px 18px;
+  border-radius: 16px;
+  background: #edf6ed;
+  border: 1px solid #c6dfc7;
+  color: #356344;
+}
+.customer-payment-check {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #398552;
+  color: white;
+  font-size: 28px;
+}
+.customer-payment-received strong {
+  font-size: 1.8rem;
+}
+
+/* Persistent customer checkout navigation */
+.confirm-card.has-fixed-checkout {
+  padding-bottom: 120px;
+}
+.has-fixed-checkout .step-actions {
+  display: none;
+}
+.customer-fixed-checkout {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: #fffdfb;
+  border-top: 1px solid #e8d4da;
+  box-shadow: 0 -6px 28px rgba(80,35,50,.09);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.customer-checkout-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 620px;
+  margin: 0 auto;
+}
+.customer-checkout-amount {
+  flex: 1;
+  min-width: 0;
+}
+.customer-checkout-amount small {
+  display: block;
+  font-size: .72rem;
+  color: #89636f;
+}
+.customer-checkout-amount strong {
+  display: block;
+  color: #a23854;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+.customer-checkout-back {
+  width: 36px;
+  height: 44px;
+  border: 1px solid #e8d4da;
+  border-radius: 10px;
+  background: white;
+  color: #a23854;
+  font-size: 1.6rem;
+}
+.customer-checkout-next {
+  background: #a23854;
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  padding: 15px 20px;
+  font-size: .95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.customer-checkout-next:disabled {
+  opacity: .45;
+}
+
+/* Refined location confirmation dialog */
+.confirm-page .map-confirm-backdrop {
+  padding: 20px;
+  z-index: 100;
+  backdrop-filter: blur(3px);
+}
+.confirm-page .map-confirm-backdrop .map-confirm-dialog {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 390px;
+  padding: 24px !important;
+  border-radius: 22px;
+  background: #fffdf9;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 18px 60px #30202933;
+}
+.confirm-page .map-confirm-dialog h2 {
+  font-size: 1.3rem;
+  line-height: 1.35;
+  font-weight: 650;
+  margin: 0;
+}
+.confirm-page .map-confirm-dialog p {
+  font-size: .92rem;
+  line-height: 1.6;
+  color: #80666e;
+  margin: 0 0 6px;
+}
+.confirm-page .map-confirm-dialog button {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: .9rem;
+  border-radius: 12px;
+}
+.confirm-page .map-confirm-dialog .confirm-submit {
+  background: #a23854;
+  color: white;
+}
+.map-dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #fff0d8;
+  color: #ad7930;
+  border-radius: 14px;
+  font-size: 28px;
+}
+
+/* Payment brand logos */
+.customer-upi-apps .customer-payment-logo {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  margin: 0 auto;
+}
+.customer-upi-apps a {
+  align-content: center;
+  gap: 8px;
+  padding: 14px 6px;
+  min-height: 92px;
+}
+.customer-upi-apps a small {
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+/* Compact customer box builder */
+.confirm-page .has-fixed-checkout {
+  padding-top: 18px;
+}
+.has-fixed-checkout .confirm-hero {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.has-fixed-checkout .confirm-hero > span {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  font-size: 24px;
+  border-radius: 12px;
+}
+.has-fixed-checkout .confirm-hero h1 {
+  font-size: clamp(21px, 5.2vw, 28px);
+  line-height: 1.15;
+}
+.has-fixed-checkout .confirm-hero p {
+  font-size: 10px;
+  letter-spacing: .09em;
+}
+.confirm-page .has-fixed-checkout .confirm-steps {
+  margin: 10px 0;
+  gap: 5px;
+}
+.has-fixed-checkout .confirm-steps > div {
+  padding: 7px 4px;
+  gap: 5px;
+}
+.has-fixed-checkout .confirm-steps b {
+  width: 23px;
+  height: 23px;
+  font-size: 12px;
+}
+.has-fixed-checkout .compact-box-note {
+  display: none;
+}
+.confirm-page .customer-save-status {
+  font-size: 11px;
+  color: #788472;
+  text-align: right;
+  margin: 4px 0 12px;
+}
+.has-fixed-checkout .confirm-step-panel {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
+.has-fixed-checkout .box-choice-section {
+  padding: 0;
+  margin: 0 0 10px;
+  background: transparent;
+  border: 0;
+}
+.customer-box-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.confirm-page .customer-box-toolbar h2,
+.confirm-page .customer-flavour-heading h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+.confirm-page .customer-add-box {
+  border: 1px solid #e4bdc9;
+  border-radius: 9px;
+  background: #fff5f7;
+  color: #a13250;
+  padding: 9px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.has-fixed-checkout .box-choice-grid button {
+  padding: 10px 4px;
+  min-height: 60px;
+}
+.has-fixed-checkout .box-choice-grid button b {
+  font-size: 19px;
+}
+.has-fixed-checkout .box-tabs {
+  flex-wrap: nowrap;
+  margin: 8px 0;
+}
+.has-fixed-checkout .box-tabs.single-box {
+  display: none;
+}
+.has-fixed-checkout .box-tabs > button {
+  flex-basis: 100px;
+  padding: 8px 10px;
+  gap: 3px;
+  box-shadow: none;
+}
+.customer-active-box {
+  background: #fff3f5;
+  border: 1px solid #e8b9c6;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 20px;
+}
+.confirm-page .customer-active-box .active-box-heading {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: 8px;
+}
+.confirm-page .customer-active-box-info h2 {
+  font-size: 15px !important;
+  margin: 0 0 5px !important;
+}
+.confirm-page .customer-active-box-info small {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #8a6470;
+}
+.confirm-page .customer-active-box-info small.box-filled {
+  color: #397a47;
+}
+.confirm-page .customer-active-box .customer-active-price {
+  font-size: 19px;
+  font-weight: 700;
+  color: #a13250;
+  margin: 0 0 0 auto;
+  white-space: nowrap;
+}
+.confirm-page .customer-active-box .active-box-heading > button {
+  font-size: 10px;
+  padding: 7px;
+  border-color: #e7cbd3;
+  color: #a13250;
+}
+.confirm-page .customer-active-box .chosen-box {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 10px 0 0;
+  gap: 6px;
+}
+.confirm-page .customer-active-box .chosen-box button {
+  background: white;
+  border: 1px solid #e5c9d1;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.customer-flavour-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 10px;
+}
+.customer-flavour-heading > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a13250;
+}
+.customer-flavour-heading > span.complete {
+  color: #397a47;
+}
+.has-fixed-checkout .flavour-tools {
+  display: block;
+  margin: 0 0 12px;
+}
+.has-fixed-checkout .flavour-tools input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+}
+.confirm-page .has-fixed-checkout .flavour-category-group h3 {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #eadce0;
+  border-radius: 0;
+  font-size: 14px;
+  padding: 5px 0 8px;
+  margin-bottom: 8px;
+}
+.confirm-page .has-fixed-checkout .premium-group h3 {
+  color: #99631f;
+}
+.confirm-page .has-fixed-checkout .regular-group h3 {
+  color: #53734b;
+}
+.confirm-page .has-fixed-checkout .text-flavour-card {
+  min-height: 60px;
+  border: 1px solid #eadce0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  outline: none;
+  box-shadow: none;
+}
+.confirm-page .has-fixed-checkout .text-flavour-card.checked {
+  background: #eff5eb;
+  border: 1px solid #a0bd95;
+  outline: none;
+  box-shadow: none;
+}
+.has-fixed-checkout .customer-flavour-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.has-fixed-checkout .customer-flavour-name > span {
+  font-size: 14px;
+  font-weight: 700;
+}
+.has-fixed-checkout .customer-flavour-name > small {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Customer flavour category selector */
+.customer-category-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.confirm-page .customer-category-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1px solid #e6d9dd;
+  border-radius: 12px;
+  background: #fff;
+  color: #8c7480;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.customer-category-tabs button strong {
+  font-size: 15px;
+}
+.customer-category-tabs button small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.confirm-page .customer-category-tabs .premium.active {
+  background: #fff0d5;
+  border-color: #d9aa59;
+  color: #99631f;
+}
+.confirm-page .customer-category-tabs .regular.active {
+  background: #e7f1e2;
+  border-color: #8aaa7e;
+  color: #53734b;
+}
+.confirm-page .has-fixed-checkout .flavour-category-group {
+  margin-top: 8px;
+}
+
+/* Customer payment navigation */
+.customer-payment-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.confirm-page .customer-payment-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 12px;
+  background: #fff5f7;
+  border: 1px solid #e8cbd4;
+  border-radius: 10px;
+  color: #a13250;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.customer-payment-nav button span {
+  font-size: 24px;
+  line-height: 1;
+}
+.customer-payment-nav small {
+  color: #927681;
+  font-size: 11px;
+}

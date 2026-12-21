@@ -96,3 +96,36 @@ export function calculatePlanPrice(
 
   return totalPaise / 100;
 }
+
+export function flavourPieceRate(
+  pricing: Pricing,
+  count: number,
+  product: { is_premium?: boolean | null; price?: number | null }
+): Rate {
+  const category = product.is_premium ? "premium" : "regular";
+  const boxRate = effectiveBoxRate(pricing, count, category);
+  if (boxRate !== null && count > 0) return boxRate / count;
+  const price = Number(product.price);
+  return product.price != null && Number.isFinite(price) && price > 0
+    ? price : null;
+}
+
+export function selectedBoxPrice(
+  pricing: Pricing,
+  box: { box_size_id: string; flavours: Record<string, number> },
+  boxes: { id: string; count: number }[],
+  products: { id: string; is_premium?: boolean | null; price?: number | null }[]
+): Rate {
+  const size = boxes.find(b => b.id === box.box_size_id);
+  if (!size || size.count <= 0) return null;
+  let amount = 0;
+  for (const [id, quantity] of Object.entries(box.flavours)) {
+    if (!quantity) continue;
+    const product = products.find(p => p.id === id);
+    if (!product) return null;
+    const rate = flavourPieceRate(pricing, size.count, product);
+    if (rate === null) return null;
+    amount += quantity * rate;
+  }
+  return Math.round(amount * 100) / 100;
+}

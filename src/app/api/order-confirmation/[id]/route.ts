@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase";
 import { deliveryDateError } from "@/lib/delivery-date";
-import { quotePlan } from "@/lib/server-pricing";
+import { quotePlan, readPricing } from "@/lib/server-pricing";
 import {
   customerOrderLock,
   fixedOrderDetailsError,
@@ -15,7 +15,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const FIELDS =
-  "source,id,customer_name,phone,address,notes,box_size_id,flavours,delivery_date,delivery_slot,batch_label,total_price,status,created_at";
+  "source,id,customer_name,phone,address,notes,box_size_id,flavours,delivery_date,delivery_slot,batch_label,total_price,status,created_at,payment_confirmed_at,payment_method";
 export async function GET(
   _: NextRequest,
   { params }: { params: { id: string } },
@@ -29,7 +29,7 @@ export async function GET(
     db.from("orders").select(FIELDS).eq("id", params.id).single(),
     db
       .from("products")
-      .select("id,name,is_available,is_premium,image_url")
+      .select("id,name,is_available,is_premium,image_url,price")
       .order("name"),
     db.from("box_sizes").select("id,label,count,is_active").order("count"),
   ]);
@@ -49,9 +49,21 @@ export async function GET(
         is_available: false,
         is_premium: false,
         image_url: null,
+        price: null,
       });
   }
+  let pricing;
+  try {
+    pricing = await readPricing();
+  } catch {
+    return NextResponse.json(
+      {error:"Could not load current prices. Please try again."},
+      {status:503}
+    );
+  }
+
   return NextResponse.json({
+    pricing,
     locked: customerOrderLock(order),
     order: {
       ...order,
@@ -195,17 +207,22 @@ export async function PATCH(
   notes = replaceNote(notes, "Box quantity", String(plan.length));
   let automaticPrice: number | null = null;
 
-  if (
-    body.submit === true &&
-    Number(old.total_price || 0) === 0 &&
-    /(?:^|\\|\\s*)Pricing mode: automatic(?:\\s*\\||$)/i.test(old.notes || "")
-  ) {
+  const paymentAlreadyRecorded = Boolean(
+    old.payment_confirmed_at ||
+    old.payment_method === "paid_before_form" ||
+    old.status === "paid"
+  );
+
+  if (body.submit === true && !paymentAlreadyRecorded) {
     try {
       automaticPrice = await quotePlan(plan);
-
-      if (automaticPrice !== null) {
-        notes = replaceNote(notes, "Pricing mode", "priced");
+      if (automaticPrice === null) {
+        return NextResponse.json(
+          {error:"Some flavours do not have a price. Please contact Eversweet."},
+          {status:409}
+        );
       }
+      notes = replaceNote(notes, "Pricing mode", "priced");
     } catch {
       return NextResponse.json(
         {error:"Could not calculate order price. Please try again."},
@@ -247,6 +264,14 @@ export async function PATCH(
       ? query.is("source", null)
       : query.eq("source", old.source);
   if (automaticPrice !== null) {
+    query = old.payment_confirmed_at == null
+      ? query.is("payment_confirmed_at", null)
+      : query.eq("payment_confirmed_at", old.payment_confirmed_at);
+
+    query = old.payment_method == null
+      ? query.is("payment_method", null)
+      : query.eq("payment_method", old.payment_method);
+
     query = old.total_price === null
       ? query.is("total_price",null)
       : query.eq("total_price",old.total_price);

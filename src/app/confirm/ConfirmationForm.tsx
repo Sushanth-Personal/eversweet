@@ -1,12 +1,15 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { customerPhone } from "@/lib/customer-phone";
 import { indiaToday, deliveryDateOf } from "@/lib/business-date";
 import { useDraft } from "./useDraft";
+import { EMPTY_PRICING, flavourPieceRate, selectedBoxPrice, type Pricing } from "@/lib/pricing";
+import OrderPayment, { money } from "./OrderPayment";
 
 type Product = {
   is_premium?: boolean;
+  price?: number | null;
   id: string;
   name: string;
   image_url?: string | null;
@@ -61,6 +64,10 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
     [orderId, setOrderId] = useState(""),
     [saving, setSaving] = useState(false),
     [step, setStep] = useState(1);
+  const [pricing, setPricing] = useState<Pricing>(EMPTY_PRICING);
+  const [savedPrice, setSavedPrice] = useState(0);
+  const [paymentStatus, setPaymentStatus] = useState("");
+  const [paymentReceived, setPaymentReceived] = useState(false);
   const snapshot = JSON.stringify({
     ...form,
     box_selections: plan.map(({ box_size_id, flavours }) => ({
@@ -78,6 +85,12 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
         ),
       );
       setBoxes(data.boxes || []);
+      setPricing(data.pricing || EMPTY_PRICING);
+      setSavedPrice(Number(data.order?.total_price || 0));
+      setPaymentReceived(Boolean(
+        data.order?.payment_confirmed_at ||
+        data.order?.payment_method === "paid_before_form"
+      ));
       if (data.order) {
         const o = data.order;
         setDateLocked(Boolean(o.delivery_date));
@@ -127,6 +140,8 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
     return categories.filter(([, items]) => items.length > 0);
   }, [visible]);
   const [mapPrompt, setMapPrompt] = useState(false);
+  const [showBoxSizes, setShowBoxSizes] = useState(false);
+  const [flavourCategory, setFlavourCategory] = useState<"premium" | "regular">("premium");
   const active = plan.find((b) => b.key === activeKey) || plan[0],
     activeSize = boxes.find((b) => b.id === active?.box_size_id);
   const used = (b?: PlannedBox) =>
@@ -137,6 +152,14 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
       (n, b) => n + (boxes.find((x) => x.id === b.box_size_id)?.count || 0),
       0,
     );
+  const boxPrices = plan.map(box =>
+    selectedBoxPrice(pricing, box, boxes, products)
+  );
+  const runningPrice = boxPrices.some(value => value === null)
+    ? null : boxPrices.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  const activePrice = active
+    ? selectedBoxPrice(pricing, active, boxes, products) : 0;
+
   const update = (key: keyof Form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
   const moveTo = (n: number) => {
@@ -146,11 +169,47 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
       window.scrollTo({ top: 0, behavior: "smooth" }),
     );
   };
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+
+  const goBack = () => {
+    if (saving || mapPrompt) return;
+    if (orderId) {
+      setOrderId("");
+      moveTo(3);
+    } else if (step > 1) {
+      moveTo(step - 1);
+    }
+  };
+
+  const swipeHandlers = {
+    onTouchStart: (e: React.TouchEvent<HTMLElement>) => {
+      swipeStart.current = null;
+      const target = e.target as HTMLElement;
+      if (e.touches.length !== 1 ||
+          target.closest("input, textarea, select, button, a, .box-tabs")) return;
+      const touch = e.touches[0];
+      swipeStart.current = { x: touch.clientX, y: touch.clientY };
+    },
+    onTouchCancel: () => {
+      swipeStart.current = null;
+    },
+    onTouchEnd: (e: React.TouchEvent<HTMLElement>) => {
+      const start = swipeStart.current;
+      swipeStart.current = null;
+      if (!start || !e.changedTouches.length) return;
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - start.x;
+      const dy = Math.abs(touch.clientY - start.y);
+      if (dx > 85 && dx > dy * 1.8 && dy < 65) goBack();
+    }
+  };
+
   const addBox = (box: Box) => {
     const key = `${box.id}-${Date.now()}-${plan.length}`;
     setPlan((p) => [...p, { key, box_size_id: box.id, flavours: {} }]);
     setActiveKey(key);
     setSearch("");
+    setShowBoxSizes(false);
   };
   const removeBox = (key: string) =>
     setPlan((current) => {
@@ -200,7 +259,16 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
     }
     setMapPrompt(false);
     setSaving(true);
-    if (await draft.save(JSON.stringify({...JSON.parse(snapshot), submit: true}))) setOrderId(draft.id);
+    if (await draft.save(JSON.stringify({...JSON.parse(snapshot), submit: true}))) {
+      setSavedPrice(Number(draft.savedOrder.current?.total_price || 0));
+      setPaymentStatus(draft.savedOrder.current?.status || "");
+      setPaymentReceived(Boolean(
+        draft.savedOrder.current?.payment_confirmed_at ||
+        draft.savedOrder.current?.payment_method === "paid_before_form"
+      ));
+      setOrderId(draft.id);
+      window.scrollTo({top: 0, behavior: "smooth"});
+    }
     setSaving(false);
   }
   async function submit(e: React.FormEvent) {
@@ -231,9 +299,16 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
     );
   if (orderId)
     return (
-      <main className="confirm-page">
+      <main className="confirm-page" {...swipeHandlers}>
         <div className="confirm-card confirmation-done">
-          <h1>Your details are saved</h1>
+          <div className="customer-payment-nav">
+            <button type="button" onClick={goBack}>
+              <span aria-hidden="true">‹</span> Back to delivery
+            </button>
+            <small>Step 4 of 4</small>
+          </div>
+          <h1>Your order details are saved</h1>
+          <OrderPayment amount={savedPrice} orderId={orderId} status={paymentStatus} paymentReceived={paymentReceived}/>
           <p>
             Keep this private link to edit this order before its date has
             passed. For a new order, please message us.
@@ -259,13 +334,13 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
       </main>
     );
   return (
-    <main className="confirm-page">
-      <form className="confirm-card" onSubmit={submit}>
+    <main className="confirm-page" {...swipeHandlers}>
+      <form className={`confirm-card ${step === 2 ? "has-fixed-checkout" : ""}`} onSubmit={submit}>
         <div className="confirm-hero">
           <span>🍡</span>
           <div>
             <p>EVERSWEET · MADE FOR YOU</p>
-            <h1>A little box of happiness</h1>
+            <h1>{step === 2 ? "Build your sweet box" : "A little box of happiness"}</h1>
           </div>
         </div>
         <div className="confirm-steps">
@@ -273,6 +348,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
             { n: 1, label: "Details" },
             { n: 2, label: "Boxes" },
             { n: 3, label: "Delivery" },
+            { n: 4, label: "Payment" },
           ].map((x) => (
             <div
               className={`${step === x.n ? "active" : ""} ${step > x.n ? "done" : ""}`}
@@ -283,7 +359,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
             </div>
           ))}
         </div>
-        <p className="confirm-note">
+        <p className={`confirm-note ${step === 2 ? "compact-box-note" : ""}`}>
           {step === 1
             ? "Enter your name and phone number to save your order."
             : step === 2
@@ -296,13 +372,21 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
           </p>
         )}
         {draft.id && (
-          <p role="status">{draft.status} · Changes are saved to this order.</p>
+          <p role="status" className="customer-save-status">{draft.status}</p>
         )}
         {step === 2 && (
           <div className="confirm-step-panel">
             <section className="box-choice-section">
-              <h2>Add a box</h2>
-              <div className="box-choice-grid">
+              <div className="customer-box-toolbar">
+                <h2>Your boxes</h2>
+                <button type="button"
+                  className="customer-add-box"
+                  aria-expanded={showBoxSizes || !plan.length}
+                  onClick={() => setShowBoxSizes(v => !v)}>
+                  {showBoxSizes && plan.length ? "Close" : "+ Add another box"}
+                </button>
+              </div>
+              {(showBoxSizes || !plan.length) && <div className="box-choice-grid">
                 {[4, 5, 6, 8].map((size) => {
                   const box = boxes.find(
                     (b) => b.count === size && (b as any).is_active !== false,
@@ -319,11 +403,11 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                     </button>
                   );
                 })}
-              </div>
+              </div>}
             </section>
             {plan.length > 0 && (
               <section className="box-builder">
-                <div className="box-tabs">
+                <div className={`box-tabs ${plan.length === 1 ? "single-box" : ""}`}>
                   {plan.map((box, i) => {
                     const size = boxes.find((b) => b.id === box.box_size_id),
                       count = used(box);
@@ -331,6 +415,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                       <button
                         type="button"
                         className={box.key === active?.key ? "active" : ""}
+                        aria-pressed={box.key === active?.key}
                         onClick={() => setActiveKey(box.key)}
                         key={box.key}
                       >
@@ -340,6 +425,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                           className={count === size?.count ? "complete" : ""}
                         >
                           {count}/{size?.count}
+                        <small className="customer-box-price">{money(boxPrices[i])}</small>
                         </span>
                       </button>
                     );
@@ -347,14 +433,17 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                 </div>
                 {active && activeSize && (
                   <>
+                    <div className="customer-active-box">
                     <div className="active-box-heading">
-                      <div>
-                        <small>NOW FILLING</small>
-                        <h2>
-                          Box {plan.indexOf(active) + 1} · {activeSize.count}{" "}
-                          pieces
-                        </h2>
+                      <div className="customer-active-box-info">
+                        <h2>Box {plan.indexOf(active) + 1} · {activeSize.count} pieces</h2>
+                        <small className={activeUsed === activeSize.count ? "box-filled" : ""}>
+                          {activeUsed === activeSize.count
+                            ? "✓ Box complete"
+                            : `${activeSize.count - activeUsed} pieces remaining`}
+                        </small>
                       </div>
+                      <strong className="customer-active-price">{money(activePrice)}</strong>
                       <button
                         type="button"
                         onClick={() => removeBox(active.key)}
@@ -364,7 +453,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                     </div>
                     {activeUsed > 0 && (
                       <div className="selected-flavour-chips chosen-box">
-                        <b>IN THIS BOX</b>
+
                         {products
                           .filter((p) => active.flavours[p.id])
                           .map((p) => (
@@ -380,23 +469,46 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                           ))}
                       </div>
                     )}
+                    </div>
+                    <div className="customer-flavour-heading">
+                      <h2>Choose your flavours</h2>
+                      <span className={activeUsed === activeSize.count ? "complete" : ""}>
+                        {activeUsed}/{activeSize.count} filled
+                      </span>
+                    </div>
+                    <div className="customer-category-tabs" aria-label="Flavour category">
+                      {(["premium", "regular"] as const).map(category => (
+                        <button
+                          type="button"
+                          key={category}
+                          className={`${category} ${flavourCategory === category ? "active" : ""}`}
+                          aria-pressed={flavourCategory === category}
+                          onClick={() => {
+                            setFlavourCategory(category);
+                            setSearch("");
+                          }}
+                        >
+                          <strong>{category === "premium" ? "♛ Premium" : "Regular"}</strong>
+                          <small>{products.filter(p =>
+                            Boolean(p.is_premium) === (category === "premium") &&
+                            p.is_available !== false
+                          ).length} flavours</small>
+                        </button>
+                      ))}
+                    </div>
                     <div className="flavour-tools">
                       <input
                         type="search"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search flavours…"
+                        placeholder={`Search ${flavourCategory} flavours…`}
                       />
-                      <span
-                        className={
-                          activeUsed === activeSize.count ? "complete" : ""
-                        }
-                      >
-                        {activeUsed}/{activeSize.count}
-                      </span>
+
                     </div>
                     <div className="alphabetical-flavours">
-                      {groups.map(([letter, items]) => (
+                      {groups.filter(([letter]) =>
+                        letter === (flavourCategory === "premium" ? "Premium flavours" : "Regular flavours")
+                      ).map(([letter, items]) => (
                         <section
                           className={`flavour-letter-group flavour-category-group ${
                             letter === "Premium flavours" ? "premium-group" : "regular-group"
@@ -404,7 +516,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                           key={letter}
                           aria-label={letter}
                         >
-                          <h3>{letter}</h3>
+
                           <div className="flavour-grid flavour-quantity-grid">
                             {items.map((p) => {
                               const qty = active.flavours[p.id] || 0;
@@ -413,7 +525,10 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                                   className={`flavour-choice text-flavour-card ${qty ? "checked" : ""}`}
                                   key={p.id}
                                 >
-                                  <span>{p.name}</span>
+                                  <div className="customer-flavour-name">
+                                    <span>{p.name}</span>
+                                    <small>{money(flavourPieceRate(pricing, activeSize.count, p))} / piece</small>
+                                  </div>
                                   {p.is_available === false && (
                                     <small>
                                       Previously selected · unavailable
@@ -644,7 +759,28 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                 Back
               </button>
               <button className="confirm-submit" disabled={saving}>
-                {saving ? "Saving your order…" : "Confirm my order"}
+                {saving ? "Saving your order…" : "Continue to payment"}
+              </button>
+            </div>
+          </div>
+        )}
+        {step === 2 && (
+          <div className="customer-fixed-checkout">
+            <div className="customer-checkout-inner">
+              <button type="button"
+                className="customer-checkout-back"
+                aria-label="Back to details"
+                onClick={() => moveTo(1)}>‹</button>
+              <div className="customer-checkout-amount" aria-live="polite">
+                <small>Order total · {total}/{required} pieces</small>
+                <strong>{money(runningPrice)}</strong>
+              </div>
+              <button type="button"
+                className="customer-checkout-next"
+                disabled={saving || !plan.length || !required ||
+                  plan.some(b => used(b) !== boxes.find(x => x.id === b.box_size_id)?.count)}
+                onClick={continueBoxes}>
+                {saving ? "Saving…" : "Continue →"}
               </button>
             </div>
           </div>
@@ -662,12 +798,12 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
               aria-modal="true"
               aria-labelledby="map-confirm-title"
             >
+              <div className="map-dialog-icon" aria-hidden="true">⌖</div>
               <h2 id="map-confirm-title">
-                Confirm without a Google Maps link?
+                Missing Google Maps link
               </h2>
               <p>
-                A map link helps us find your delivery address. You can still
-                confirm without one.
+                Sharing your location helps us deliver your order without delays.
               </p>
               <button
                 type="button"
@@ -681,7 +817,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                   );
                 }}
               >
-                Go back — I’ll share the link
+                Add location link
               </button>
               <button
                 type="button"
@@ -689,7 +825,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
                 disabled={saving}
                 onClick={() => void finishOrder()}
               >
-                No, confirm without a map link
+                Continue without link
               </button>
             </section>
           </div>
