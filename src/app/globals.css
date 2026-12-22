@@ -1000,3 +1000,134 @@ html:has(.confirm-page),body:has(.confirm-page){position:relative;width:100%;max
   color: #927681;
   font-size: 11px;
 }
+
+/* Two-stage manual UPI payment */
+.payment-stage-indicator {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.payment-stage-indicator span {
+  background: #f5edef;
+  border: 1px solid #e8d9df;
+  border-radius: 10px;
+  padding: 10px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #987d86;
+}
+.payment-stage-indicator span.active {
+  background: #fce3eb;
+  border-color: #d99aaf;
+  color: #a13250;
+}
+.payment-stage-indicator span.done {
+  background: #edf6ed;
+  color: #397a47;
+  border-color: #c7dfc7;
+}
+.payment-amount-card {
+  display: grid;
+  gap: 5px;
+  padding: 20px 12px;
+  border: 1px solid #ead4dc;
+  border-radius: 16px;
+  background: #fff6f8;
+}
+.payment-amount-card small {
+  color: #85636f;
+  font-size: 12px;
+}
+.manual-upi-payment .customer-payment-number {
+  display: grid;
+  gap: 5px;
+}
+.manual-upi-payment .customer-upi-copy {
+  padding: 16px;
+}
+.selectable-upi {
+  user-select: all;
+  -webkit-user-select: all;
+}
+.confirm-page .payment-copy-continue {
+  border: 0;
+  border-radius: 12px;
+  padding: 16px 12px;
+  background: #a13250;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.payment-copy-success {
+  background: #edf6ed;
+  color: #397a47;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.manual-upi-payment .customer-upi-apps button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 100px;
+  padding: 14px 6px;
+  background: white;
+  border: 1px solid #e8d9df;
+  border-radius: 12px;
+  color: #50313c;
+  cursor: pointer;
+}
+.manual-upi-payment .customer-upi-apps button small {
+  font-size: 12px;
+  font-weight: 600;
+}
+.payment-manual-instructions {
+  text-align: left;
+  padding: 16px;
+  background: #faf4f6;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.payment-manual-instructions ol {
+  padding-left: 20px;
+  margin: 8px 0 0;
+}
+.payment-manual-instructions li {
+  margin-bottom: 5px;
+}
+.confirm-page .payment-stage-back,
+.confirm-page .payment-manual-copy button {
+  padding: 12px;
+  border: 1px solid #dfc4cd;
+  border-radius: 10px;
+  background: white;
+  color: #a13250;
+  cursor: pointer;
+}
+
+.payment-instagram-confirmation {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  background: #fff5f8;
+  border: 1px solid #ead4dc;
+  border-radius: 14px;
+}
+.payment-instagram-confirmation a {
+  display: block;
+  padding: 14px 10px;
+  border-radius: 10px;
+  background: #a13250;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.payment-instagram-confirmation small {
+  color: #85636f;
+  font-size: 12px;
+}

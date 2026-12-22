@@ -23,29 +23,46 @@ export default function OrderPayment({
   paymentReceived: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [paymentStep, setPaymentStep] = useState(1);
+  const [copyError, setCopyError] = useState(false);
   const payable = Number.isFinite(amount) && amount > 0;
-  const params = new URLSearchParams({
-    pa: UPI_ID,
-    pn: "Kavitha Anil",
-    am: amount.toFixed(2),
-    cu: "INR",
-    tn: "Eversweet " + orderId.slice(0, 12)
-  }).toString();
-  const upi = "upi://pay?" + params;
-
   async function copy() {
     try {
       await navigator.clipboard.writeText(UPI_ID);
       setCopied(true);
+      setCopyError(false);
+      setPaymentStep(2);
     } catch {
       setCopied(false);
+      setCopyError(true);
     }
   }
 
-  const message = encodeURIComponent(
-    "Hi Eversweet! I would like to confirm payment for order " +
-    orderId + " (" + money(amount) + ")."
-  );
+  const apps = [
+    {
+      name: "Google Pay",
+      image: "/payment/gpay.png",
+      android: "intent://#Intent;scheme=tez;package=com.google.android.apps.nbu.paisa.user;end",
+      ios: "gpay://"
+    },
+    {
+      name: "PhonePe",
+      image: "/payment/phonepe.png",
+      android: "intent://#Intent;scheme=phonepe;package=com.phonepe.app;end",
+      ios: "phonepe://"
+    },
+    {
+      name: "Paytm",
+      image: "/payment/paytm.png",
+      android: "intent://#Intent;scheme=paytmmp;package=net.one97.paytm;end",
+      ios: "paytmmp://"
+    }
+  ];
+
+  function openApp(app: typeof apps[number]) {
+    window.location.href = /Android/i.test(navigator.userAgent)
+      ? app.android : app.ios;
+  }
 
   if (paymentReceived)
     return <section className="customer-payment">
@@ -66,44 +83,103 @@ export default function OrderPayment({
       <a href={"https://wa.me/91" + PHONE}>Contact on WhatsApp</a>
     </section>;
 
-  return <section className="customer-payment">
-    <p className="eyebrow">STEP 4 · PAYMENT</p>
-    <h2>Your order total</h2>
-    <strong className="customer-pay-total">{money(amount)}</strong>
-    <p>Delivery charges, if applicable, are separate.</p>
+  return <section className="customer-payment manual-upi-payment">
 
-    <div className="customer-payment-number">
-      <strong>Kavitha Anil</strong><small>Payment phone number</small>
-      <strong>{PAYMENT_PHONE}</strong>
+    <div className="payment-stage-indicator">
+      <span className={paymentStep === 1 ? "active" : "done"}>
+        {paymentStep === 2 ? "✓" : "1"} · Copy UPI ID
+      </span>
+      <span className={paymentStep === 2 ? "active" : ""}>
+        2 · Make payment
+      </span>
     </div>
 
-    <div className="customer-upi-copy">
-      <div><small>UPI ID</small><strong>{UPI_ID}</strong></div>
-      <button type="button" onClick={copy}>
-        {copied ? "Copied ✓" : "Copy"}
+    <h2>{paymentStep === 1 ? "Copy payment details" : "Open your payment app"}</h2>
+
+    <div className="payment-amount-card">
+      <small>Amount to pay</small>
+      <strong className="customer-pay-total">{money(amount)}</strong>
+      <small>Delivery charges, if applicable, are separate.</small>
+    </div>
+
+    {paymentStep === 1 ? <>
+      <div className="customer-payment-number">
+        <small>Pay to</small>
+        <strong>Kavitha Anil</strong>
+        <small>Payment phone number</small>
+        <strong>{PAYMENT_PHONE}</strong>
+      </div>
+
+      <div className="customer-upi-copy">
+        <div>
+          <small>UPI ID</small>
+          <strong className="selectable-upi">{UPI_ID}</strong>
+        </div>
+      </div>
+
+      <p>Copy the UPI ID before opening your payment app.</p>
+
+      <button type="button" className="payment-copy-continue" onClick={copy}>
+        Copy UPI ID &amp; continue →
       </button>
-    </div>
 
-    <p>Open your preferred UPI app</p>
-    <div className="customer-upi-apps">
-      <a href={"gpay://upi/pay?" + params}>
-        <img src="/payment/gpay.png" alt="" className="customer-payment-logo"/><small>Google Pay</small>
-      </a>
-      <a href={"phonepe://pay?" + params}>
-        <img src="/payment/phonepe.png" alt="" className="customer-payment-logo"/><small>PhonePe</small>
-      </a>
-      <a href={"paytmmp://pay?" + params}>
-        <img src="/payment/paytm.png" alt="" className="customer-payment-logo"/><small>Paytm</small>
-      </a>
-    </div>
-    <a className="customer-other-upi" href={upi}>Open another UPI app</a>
-    <p>If an app does not open, copy the UPI ID and pay manually.</p>
-    <a className="customer-whatsapp"
-      href={"https://wa.me/91" + PHONE + "?text=" + message}
-      target="_blank" rel="noopener noreferrer">
-      Send payment screenshot on WhatsApp
-    </a>
-    <p>Already paid? Do not pay again. Send your existing payment screenshot.
-      Payment is verified separately by Eversweet.</p>
+      {copyError && <div className="payment-manual-copy" role="alert">
+        <p>Please select and copy the UPI ID manually.</p>
+        <button type="button" onClick={() => setPaymentStep(2)}>
+          Continue after copying →
+        </button>
+      </div>}
+
+    </> : <>
+      <div className="payment-copy-success">
+        {copied ? "✓ UPI ID copied to clipboard" : "Use the UPI ID copied manually"}
+      </div>
+
+      <div className="customer-upi-copy">
+        <div><small>UPI ID</small><strong className="selectable-upi">{UPI_ID}</strong></div>
+        <button type="button" onClick={copy}>Copy again</button>
+      </div>
+
+      {copyError && <p role="alert">Please copy the UPI ID manually.</p>}
+
+      <div className="customer-upi-apps">
+        {apps.map(app => (
+          <button type="button" key={app.name} onClick={() => openApp(app)}>
+            <img src={app.image} alt="" className="customer-payment-logo"/>
+            <small>{app.name}</small>
+          </button>
+        ))}
+      </div>
+
+      <div className="payment-manual-instructions">
+        <strong>How to complete your payment</strong>
+        <ol>
+          <li>Open your preferred UPI app.</li>
+          <li>Choose payment using UPI ID.</li>
+          <li>Paste the copied UPI ID.</li>
+          <li>Verify the recipient is Kavitha Anil.</li>
+          <li>Enter {money(amount)} and complete payment.</li>
+        </ol>
+      </div>
+
+      <p>If an app does not open, launch it manually from your phone.</p>
+
+      <button type="button" className="payment-stage-back"
+        onClick={() => setPaymentStep(1)}>
+        ‹ Back to payment details
+      </button>
+    </>}
+
+    {paymentStep === 2 && (
+      <div className="payment-instagram-confirmation">
+        <strong>Completed your payment?</strong>
+        <p>Please share your payment screenshot with us on Instagram.</p>
+        <a href="https://www.instagram.com/byeversweet/"
+          target="_blank" rel="noopener noreferrer">
+          Open Instagram · @byeversweet
+        </a>
+        <small>Already paid? Please do not pay again.</small>
+      </div>
+    )}
   </section>;
 }
