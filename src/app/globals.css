@@ -1131,3 +1131,20 @@ html:has(.confirm-page),body:has(.confirm-page){position:relative;width:100%;max
   color: #85636f;
   font-size: 12px;
 }
+
+.selectable-payment-phone {
+  user-select: all;
+  -webkit-user-select: all;
+  font-size: 1.15rem !important;
+  letter-spacing: 0.5px;
+}
+
+.payment-recipient-details {
+  display: grid;
+  gap: 5px;
+}
+.customer-upi-copy .payment-recipient-name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}

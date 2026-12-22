@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 
-const UPI_ID = "sanpix2021@okhdfcbank";
 const PHONE = "7907044368";
 const PAYMENT_PHONE = "9072437343";
 
@@ -28,7 +27,7 @@ export default function OrderPayment({
   const payable = Number.isFinite(amount) && amount > 0;
   async function copy() {
     try {
-      await navigator.clipboard.writeText(UPI_ID);
+      await navigator.clipboard.writeText(PAYMENT_PHONE);
       setCopied(true);
       setCopyError(false);
       setPaymentStep(2);
@@ -87,7 +86,7 @@ export default function OrderPayment({
 
     <div className="payment-stage-indicator">
       <span className={paymentStep === 1 ? "active" : "done"}>
-        {paymentStep === 2 ? "✓" : "1"} · Copy UPI ID
+        {paymentStep === 2 ? "✓" : "1"} · Copy phone number
       </span>
       <span className={paymentStep === 2 ? "active" : ""}>
         2 · Make payment
@@ -106,25 +105,23 @@ export default function OrderPayment({
       <div className="customer-payment-number">
         <small>Pay to</small>
         <strong>Kavitha Anil</strong>
-        <small>Payment phone number</small>
-        <strong>{PAYMENT_PHONE}</strong>
       </div>
 
       <div className="customer-upi-copy">
         <div>
-          <small>UPI ID</small>
-          <strong className="selectable-upi">{UPI_ID}</strong>
+          <small>Payment phone number</small>
+          <strong className="selectable-payment-phone">{PAYMENT_PHONE}</strong>
         </div>
       </div>
 
-      <p>Copy the UPI ID before opening your payment app.</p>
+      <p>Copy the phone number before opening your payment app.</p>
 
       <button type="button" className="payment-copy-continue" onClick={copy}>
-        Copy UPI ID &amp; continue →
+        Copy phone number &amp; continue →
       </button>
 
       {copyError && <div className="payment-manual-copy" role="alert">
-        <p>Please select and copy the UPI ID manually.</p>
+        <p>Please select and copy the phone number manually.</p>
         <button type="button" onClick={() => setPaymentStep(2)}>
           Continue after copying →
         </button>
@@ -132,15 +129,20 @@ export default function OrderPayment({
 
     </> : <>
       <div className="payment-copy-success">
-        {copied ? "✓ UPI ID copied to clipboard" : "Use the UPI ID copied manually"}
+        {copied ? "✓ phone number copied to clipboard" : "Use the phone number copied manually"}
       </div>
 
       <div className="customer-upi-copy">
-        <div><small>UPI ID</small><strong className="selectable-upi">{UPI_ID}</strong></div>
+        <div className="payment-recipient-details">
+          <small>Pay to</small>
+          <strong className="payment-recipient-name">Kavitha Anil</strong>
+          <small>Payment phone number</small>
+          <strong className="selectable-payment-phone">{PAYMENT_PHONE}</strong>
+        </div>
         <button type="button" onClick={copy}>Copy again</button>
       </div>
 
-      {copyError && <p role="alert">Please copy the UPI ID manually.</p>}
+      {copyError && <p role="alert">Please copy the phone number manually.</p>}
 
       <div className="customer-upi-apps">
         {apps.map(app => (
@@ -155,8 +157,8 @@ export default function OrderPayment({
         <strong>How to complete your payment</strong>
         <ol>
           <li>Open your preferred UPI app.</li>
-          <li>Choose payment using UPI ID.</li>
-          <li>Paste the copied UPI ID.</li>
+          <li>Choose payment using a mobile number.</li>
+          <li>Paste the copied phone number.</li>
           <li>Verify the recipient is Kavitha Anil.</li>
           <li>Enter {money(amount)} and complete payment.</li>
         </ol>
