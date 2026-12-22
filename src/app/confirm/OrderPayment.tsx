@@ -132,18 +132,6 @@ export default function OrderPayment({
         {copied ? "✓ phone number copied to clipboard" : "Use the phone number copied manually"}
       </div>
 
-      <div className="customer-upi-copy">
-        <div className="payment-recipient-details">
-          <small>Pay to</small>
-          <strong className="payment-recipient-name">Kavitha Anil</strong>
-          <small>Payment phone number</small>
-          <strong className="selectable-payment-phone">{PAYMENT_PHONE}</strong>
-        </div>
-        <button type="button" onClick={copy}>Copy again</button>
-      </div>
-
-      {copyError && <p role="alert">Please copy the phone number manually.</p>}
-
       <div className="customer-upi-apps">
         {apps.map(app => (
           <button type="button" key={app.name} onClick={() => openApp(app)}>
