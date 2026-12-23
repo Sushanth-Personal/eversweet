@@ -5,7 +5,7 @@ import { customerPhone } from "@/lib/customer-phone";
 import { indiaToday, deliveryDateOf } from "@/lib/business-date";
 import { useDraft } from "./useDraft";
 import { EMPTY_PRICING, flavourPieceRate, selectedBoxPrice, type Pricing } from "@/lib/pricing";
-import OrderPayment, { money } from "./OrderPayment";
+import { money } from "./OrderPayment";
 
 type Product = {
   is_premium?: boolean;
@@ -65,9 +65,6 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
     [saving, setSaving] = useState(false),
     [step, setStep] = useState(1);
   const [pricing, setPricing] = useState<Pricing>(EMPTY_PRICING);
-  const [savedPrice, setSavedPrice] = useState(0);
-  const [paymentStatus, setPaymentStatus] = useState("");
-  const [paymentReceived, setPaymentReceived] = useState(false);
   const snapshot = JSON.stringify({
     ...form,
     box_selections: plan.map(({ box_size_id, flavours }) => ({
@@ -86,11 +83,7 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
       );
       setBoxes(data.boxes || []);
       setPricing(data.pricing || EMPTY_PRICING);
-      setSavedPrice(Number(data.order?.total_price || 0));
-      setPaymentReceived(Boolean(
-        data.order?.payment_confirmed_at ||
-        data.order?.payment_method === "paid_before_form"
-      ));
+
       if (data.order) {
         const o = data.order;
         setDateLocked(Boolean(o.delivery_date));
@@ -260,12 +253,8 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
     setMapPrompt(false);
     setSaving(true);
     if (await draft.save(JSON.stringify({...JSON.parse(snapshot), submit: true}))) {
-      setSavedPrice(Number(draft.savedOrder.current?.total_price || 0));
-      setPaymentStatus(draft.savedOrder.current?.status || "");
-      setPaymentReceived(Boolean(
-        draft.savedOrder.current?.payment_confirmed_at ||
-        draft.savedOrder.current?.payment_method === "paid_before_form"
-      ));
+
+
       setOrderId(draft.id);
       window.scrollTo({top: 0, behavior: "smooth"});
     }
@@ -305,10 +294,23 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
             <button type="button" onClick={goBack}>
               <span aria-hidden="true">‹</span> Back to delivery
             </button>
-            <small>Step 4 of 4</small>
+            <small>Order completed</small>
           </div>
-          <h1>Your order details are saved</h1>
-          <OrderPayment amount={savedPrice} orderId={orderId} status={paymentStatus} paymentReceived={paymentReceived}/>
+          <div className="order-completed-heading">
+            <span className="order-completed-check" aria-hidden="true">✓</span>
+            <h1>Order confirmed!</h1>
+            <p>Your order details have been saved successfully.
+              Thank you for choosing Eversweet!</p>
+          </div>
+
+          <div className="order-payment-reminder">
+            <h3>Payment reminder</h3>
+            <p>If you have not completed your payment yet, please make
+              the payment and share your payment screenshot with us
+              on Instagram <a href="https://www.instagram.com/byeversweet/"
+              target="_blank" rel="noopener noreferrer">@byeversweet</a>.</p>
+            <p><strong>If you have already paid, please ignore this message.</strong></p>
+          </div>
           <p>
             Keep this private link to edit this order before its date has
             passed. For a new order, please message us.
@@ -348,7 +350,6 @@ export default function NewConfirmationPage({ draftId }: { draftId?: string }) {
             { n: 1, label: "Details" },
             { n: 2, label: "Boxes" },
             { n: 3, label: "Delivery" },
-            { n: 4, label: "Payment" },
           ].map((x) => (
             <div
               className={`${step === x.n ? "active" : ""} ${step > x.n ? "done" : ""}`}

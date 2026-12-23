@@ -1148,3 +1148,50 @@ html:has(.confirm-page),body:has(.confirm-page){position:relative;width:100%;max
   font-weight: 700;
   margin-bottom: 8px;
 }
+
+/* Completed customer order */
+.confirm-page .confirm-steps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.order-completed-heading {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px 0 24px;
+  text-align: center;
+}
+.order-completed-check {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #e7f3e9;
+  color: #398552;
+  font-size: 32px;
+  font-weight: 700;
+}
+.order-payment-reminder {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+  background: #fff5f8;
+  border: 1px solid #ead4dc;
+  border-radius: 14px;
+  color: #50313c;
+  text-align: left;
+}
+.order-payment-reminder h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.order-payment-reminder p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.order-payment-reminder a {
+  color: #a13250;
+  font-weight: 700;
+}
